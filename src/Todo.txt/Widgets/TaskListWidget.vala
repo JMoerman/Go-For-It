@@ -350,6 +350,11 @@ class GOFI.TXT.TaskListWidget : Gtk.Grid {
      * Page Down). edge-reached is not emitted for every way of scrolling.
      */
     private void on_scrolled () {
+        // DragList hides its rows while it is off-screen, which shrinks the
+        // adjustment; that is no reason to load the older tasks.
+        if (!scroll_view.get_mapped ()) {
+            return;
+        }
         var adj = scroll_view.vadjustment;
         if (adj.value + 2 * adj.page_size >= adj.upper) {
             load_all_done_rows ();
