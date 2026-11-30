@@ -179,6 +179,51 @@ public class GOFI.DragList : Gtk.Box {
         connect_signals ();
     }
 
+    private double saved_scroll_value = 0;
+    private uint restore_scroll_id = 0;
+
+    /*
+     * Hide the rows while the list is off-screen, e.g. on another page of a
+     * Gtk.Stack. GTK keeps the CSS order of the rows in sync with their
+     * position, so inserting a row at the top restyles every row after it,
+     * even when the list is not shown. With a long list (the done list shows
+     * the newest task first) that took about a second per completed task.
+     * Hidden widgets are restyled only once, when they are shown again.
+     */
+    public override void map () {
+        listbox.no_show_all = false;
+        listbox.show ();
+        base.map ();
+        if (restore_scroll_id == 0) {
+            // The adjustment only gets its old range back once the rows
+            // are allocated again.
+            restore_scroll_id = Idle.add (() => {
+                restore_scroll_id = 0;
+                var adj = listbox.get_adjustment ();
+                if (adj != null && get_mapped ()) {
+                    adj.value = saved_scroll_value;
+                }
+                return Source.REMOVE;
+            });
+        }
+    }
+
+    public override void unmap () {
+        var adj = listbox.get_adjustment ();
+        saved_scroll_value = adj != null ? adj.value : 0;
+        base.unmap ();
+        listbox.no_show_all = true;
+        listbox.hide ();
+    }
+
+    public override void destroy () {
+        if (restore_scroll_id != 0) {
+            Source.remove (restore_scroll_id);
+            restore_scroll_id = 0;
+        }
+        base.destroy ();
+    }
+
     private Gtk.Revealer create_dnd_placement_widget () {
         var dnd_placement_placeholder = new Gtk.Grid ();
         dnd_placement_placeholder.margin = dnd_drop_height;
