@@ -38,6 +38,7 @@ class GOFI.MainWindow : Gtk.ApplicationWindow {
     private Gtk.MenuButton menu_btn;
     private Gtk.Button switch_btn;
     private Gtk.Image switch_img;
+    private TodoListInfo? titled_list_info = null;
 
     // Application Menu
     private Gtk.Popover menu_popover;
@@ -437,6 +438,7 @@ class GOFI.MainWindow : Gtk.ApplicationWindow {
             task_page.show_switcher (false);
             list_menu_container.hide ();
             filter_item.sensitive = false;
+            set_titled_list (null);
         } else if (task_page.ready) {
             var current_list_info = task_page.shown_list.list_info;
             top_stack.set_visible_child (task_page);
@@ -448,11 +450,35 @@ class GOFI.MainWindow : Gtk.ApplicationWindow {
             } else {
                 settings.list_last_loaded = null;
             }
+            set_titled_list (current_list_info);
             task_page.show_switcher (true);
             if (!task_page.showing_timer) {
                 list_menu_container.show ();
                 filter_item.sensitive = true;
             }
+        }
+    }
+
+    /**
+     * Shows the name of the given list in the window title, or only the
+     * application name if info is null.
+     */
+    private void set_titled_list (TodoListInfo? info) {
+        if (titled_list_info != null) {
+            titled_list_info.notify["name"].disconnect (update_title);
+        }
+        titled_list_info = info;
+        if (titled_list_info != null) {
+            titled_list_info.notify["name"].connect (update_title);
+        }
+        update_title ();
+    }
+
+    private void update_title () {
+        if (titled_list_info != null) {
+            this.title = "%s - %s".printf (titled_list_info.name, APP_NAME);
+        } else {
+            this.title = APP_NAME;
         }
     }
 
